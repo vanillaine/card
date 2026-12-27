@@ -1,13 +1,8 @@
-import { gamePicks } from "@/data/curated";
+import type { FavoriteSuggestion } from "@/lib/content-schema";
 
 const TWITCH_TOKEN_URL = "https://id.twitch.tv/oauth2/token";
 const IGDB_GAMES_URL = "https://api.igdb.com/v4/games";
-
-export type GamePoster = {
-  title: string;
-  year: string;
-  image: string;
-};
+const IGDB_COVER_BASE = "https://images.igdb.com/igdb/image/upload/t_cover_big_2x";
 
 let cachedToken: { value: string; expiresAt: number } | null = null;
 
@@ -37,85 +32,26 @@ async function getIgdbToken(): Promise<string | null> {
   return cachedToken.value;
 }
 
-type IgdbGame = {
-  name: string;
-  first_release_date?: number;
-  cover?: { url?: string };
-};
+type IgdbGame = { name: string; first_release_date?: number; cover: { image_id: string } };
 
-function toBigCover(url: string | undefined): string {
-  if (!url) return "";
-  const withProtocol = url.startsWith("//") ? `https:${url}` : url;
-  return withProtocol.replace("t_thumb", "t_cover_big");
-}
-
-export async function fetchReleaseYearsByCover(imageIds: string[]): Promise<Record<string, string>> {
+export async function searchGames(query: string, limit: number): Promise<FavoriteSuggestion[]> {
   const token = await getIgdbToken();
   const clientId = process.env.IGDB_CLIENT_ID;
-  if (!token || !clientId || imageIds.length === 0) return {};
+  if (!token || !clientId) throw new Error("IGDB credentials are missing or were rejected");
 
-  try {
-    const ids = imageIds.map((id) => `"${id}"`).join(",");
-    const res = await fetch("https://api.igdb.com/v4/covers", {
-      method: "POST",
-      headers: { "Client-ID": clientId, Authorization: `Bearer ${token}` },
-      body: `fields image_id,game.first_release_date; where image_id = (${ids}); limit 50;`,
-      next: { revalidate: 86400 },
-    });
-    if (!res.ok) return {};
+  const term = query.replace(/["\\;]/g, " ");
+  const res = await fetch(IGDB_GAMES_URL, {
+    method: "POST",
+    headers: { "Client-ID": clientId, Authorization: `Bearer ${token}` },
+    body: `search "${term}"; where version_parent = null & cover != null; fields name,first_release_date,cover.image_id; limit ${limit};`,
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`IGDB responded ${res.status}`);
 
-    const rows: { image_id: string; game?: { first_release_date?: number } }[] = await res.json();
-    return Object.fromEntries(
-      rows.flatMap((r) =>
-        r.game?.first_release_date
-          ? [[r.image_id, String(new Date(r.game.first_release_date * 1000).getUTCFullYear())]]
-          : [],
-      ),
-    );
-  } catch {
-    return {};
-  }
-}
-
-export async function fetchGamePosters(): Promise<GamePoster[]> {
-  const token = await getIgdbToken();
-  const clientId = process.env.IGDB_CLIENT_ID;
-
-  if (!token || !clientId) {
-    return gamePicks.map((g) => ({ title: g.title, year: String(g.year), image: "" }));
-  }
-
-  const results = await Promise.all(
-    gamePicks.map(async (pick) => {
-      try {
-        const query = `search "${pick.title.replace(/"/g, '\\"')}"; where version_parent = null & game_type = 0; fields name,first_release_date,cover.url; limit 1;`;
-        const res = await fetch(IGDB_GAMES_URL, {
-          method: "POST",
-          headers: {
-            "Client-ID": clientId,
-            Authorization: `Bearer ${token}`,
-          },
-          body: query,
-          next: { revalidate: 86400 },
-        });
-
-        if (!res.ok) return { title: pick.title, year: String(pick.year), image: "" };
-
-        const [match]: IgdbGame[] = await res.json();
-        if (!match) return { title: pick.title, year: String(pick.year), image: "" };
-
-        return {
-          title: pick.title,
-          year: match.first_release_date
-            ? String(new Date(match.first_release_date * 1000).getFullYear())
-            : String(pick.year),
-          image: toBigCover(match.cover?.url),
-        };
-      } catch {
-        return { title: pick.title, year: String(pick.year), image: "" };
-      }
-    }),
-  );
-
-  return results;
+  const games: IgdbGame[] = await res.json();
+  return games.map((game) => ({
+    title: game.name,
+    caption: game.first_release_date ? String(new Date(game.first_release_date * 1000).getUTCFullYear()) : "",
+    image: `${IGDB_COVER_BASE}/${game.cover.image_id}.jpg`,
+  }));
 }

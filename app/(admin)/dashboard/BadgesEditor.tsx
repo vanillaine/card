@@ -1,29 +1,27 @@
+import { Input } from "@/components/ui/input";
+import type { BadgeItem } from "@/lib/content";
+import { CreateForm, EditForm } from "../EditForm";
+import { EditorCard } from "../EditorCard";
 import { createBadge, updateBadge, deleteBadge, moveBadge } from "./actions";
 import { RowActions } from "./RowActions";
-import { SubmitButton } from "../SubmitButton";
-import type { BadgeItem } from "@/lib/content";
 
-export function BadgesEditor({ badges }: { badges: BadgeItem[] }) {
+const ROW_CLASS = "grid grid-cols-[7.5rem_1fr] gap-2 max-md:grid-cols-[6rem_1fr]";
+
+export function BadgesEditor({ badges, index }: { badges: BadgeItem[]; index: number }) {
   return (
-    <section className="admin-card">
-      <h2>Badges</h2>
-      <p className="admin-hint">
-        Muncul di sebelah badge &quot;age&quot; di homepage (age otomatis dari tanggal lahir, gak ada di sini).
-      </p>
-
+    <EditorCard title="Badges" index={index} description="Shown next to age, which is worked out from your birthday.">
       {badges.map((badge, i) => (
-        <div key={badge.id} className="admin-row">
-          <form action={updateBadge} className="admin-row flex-1">
+        <div key={badge.id} className="flex items-start gap-2 max-md:flex-col">
+          <EditForm action={updateBadge} name={badge.label} className={ROW_CLASS}>
             <input type="hidden" name="id" value={badge.id} />
-            <input name="label" defaultValue={badge.label} placeholder="label" className="admin-input w-28" />
-            <input name="value" defaultValue={badge.value} placeholder="value" className="admin-input flex-1 min-w-32" />
-            <SubmitButton>Save</SubmitButton>
-          </form>
+            <Input name="label" defaultValue={badge.label} aria-label="Label" required />
+            <Input name="value" defaultValue={badge.value} aria-label="Value" required />
+          </EditForm>
           <RowActions
             id={badge.id}
+            name={badge.label}
             moveAction={moveBadge}
             deleteAction={deleteBadge}
-            deleteConfirmMessage={`Hapus badge "${badge.label}"?`}
             canMoveUp={i > 0}
             canMoveDown={i < badges.length - 1}
             canDelete
@@ -31,13 +29,12 @@ export function BadgesEditor({ badges }: { badges: BadgeItem[] }) {
         </div>
       ))}
 
-      <form action={createBadge} className="admin-row border-t border-line pt-3">
-        <input name="label" placeholder="label (e.g. MBTI)" className="admin-input w-28" />
-        <input name="value" placeholder="value" className="admin-input flex-1 min-w-32" />
-        <SubmitButton className="admin-btn" pendingLabel="Adding…">
-          + Add badge
-        </SubmitButton>
-      </form>
-    </section>
+      <CreateForm action={createBadge} label="Add badge" success="Added the badge">
+        <div className={ROW_CLASS}>
+          <Input name="label" placeholder="Label" aria-label="New badge label" required />
+          <Input name="value" placeholder="Value" aria-label="New badge value" required />
+        </div>
+      </CreateForm>
+    </EditorCard>
   );
 }

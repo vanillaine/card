@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { ADMIN_HOST, isAdminHost } from "@/lib/admin/admin-host";
 import { isOwner } from "@/lib/admin/require-admin";
 
-const ADMIN_PATH_SEGMENTS = new Set(["dashboard", "pages", "login"]);
+const ADMIN_PATH_SEGMENTS = new Set(["dashboard", "pages", "favorites", "login"]);
 
 function bounceToAdminHost(req: NextRequest): NextResponse | undefined {
   if (!ADMIN_HOST) return undefined;

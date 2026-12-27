@@ -1,3 +1,5 @@
+import { fetchWithRetry } from "./fetchWithRetry";
+
 export type UmaProfile = {
   name: string;
   parent?: { character?: string; grade?: string; score?: number };
@@ -28,7 +30,8 @@ function gradeName(id: number): string | undefined {
 
 async function fetchCharacterName(cardId: number): Promise<string | undefined> {
   try {
-    const res = await fetch(`https://umapyoi.net/api/v1/character/${Math.floor(cardId / 100)}`, {
+    const res = await fetchWithRetry(`https://umapyoi.net/api/v1/character/${Math.floor(cardId / 100)}`, {
+      retries: 1,
       next: { revalidate: 604800 },
     });
     if (!res.ok) return undefined;
@@ -39,9 +42,11 @@ async function fetchCharacterName(cardId: number): Promise<string | undefined> {
   }
 }
 
-function parseUmaProfile(json: ProfileResponse): Omit<UmaProfile, "parent"> & {
-  parent?: { cardId?: number; grade?: string; score?: number };
-} | null {
+function parseUmaProfile(json: ProfileResponse):
+  | (Omit<UmaProfile, "parent"> & {
+      parent?: { cardId?: number; grade?: string; score?: number };
+    })
+  | null {
   const name = json.trainer?.name;
   if (!name) return null;
 
@@ -63,8 +68,9 @@ export async function fetchUmaProfile(
   if (!apiKey) return null;
 
   try {
-    const res = await fetch(`https://uma.moe/api/v4/user/profile/${accountId}`, {
+    const res = await fetchWithRetry(`https://uma.moe/api/v4/user/profile/${accountId}`, {
       headers: { "X-API-Key": apiKey },
+      retries: 1,
       next: { revalidate: 900 },
     });
     if (!res.ok) return null;

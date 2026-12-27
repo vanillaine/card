@@ -1,30 +1,38 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin/require-admin";
-import { fetchBadges, fetchSections, fetchPointers } from "@/lib/content";
+import { fetchBadges, fetchEditableProfile, fetchSections, fetchPointers } from "@/lib/content";
+import { AdminPage } from "../EditorCard";
+import { StorageNote } from "../StorageNote";
+import { ProfileImagesEditor } from "./ProfileImagesEditor";
 import { BadgesEditor } from "./BadgesEditor";
 import { SectionsEditor } from "./SectionsEditor";
 import { PointersEditor } from "./PointersEditor";
 
 export const metadata: Metadata = {
   title: "Dashboard — admin",
-  robots: { index: false, follow: false },
 };
 
 export default async function DashboardPage() {
   if (!(await getAdminSession())) redirect("/login");
 
-  const [badges, sections, pointers] = await Promise.all([fetchBadges(), fetchSections(), fetchPointers()]);
+  const [badges, sections, pointers, profile] = await Promise.all([
+    fetchBadges(),
+    fetchSections(),
+    fetchPointers(),
+    fetchEditableProfile(),
+  ]);
   const byf = pointers.filter((p) => p.type === "byf");
   const dni = pointers.filter((p) => p.type === "dni");
 
   return (
-    <div className="admin-shell">
-      <h1 className="section-name">Homepage</h1>
-      <BadgesEditor badges={badges} />
-      <SectionsEditor sections={sections} />
-      <PointersEditor type="byf" heading="byf" items={byf} />
-      <PointersEditor type="dni" heading="dni" items={dni} />
-    </div>
+    <AdminPage title="Homepage" description="Changes show up on the public site right after you save.">
+      <ProfileImagesEditor profile={profile} index={1} />
+      <StorageNote />
+      <BadgesEditor badges={badges} index={3} />
+      <SectionsEditor sections={sections} index={4} />
+      <PointersEditor type="byf" title="Before you follow" items={byf} index={5} />
+      <PointersEditor type="dni" title="Do not interact" items={dni} index={6} />
+    </AdminPage>
   );
 }

@@ -1,75 +1,39 @@
-import { filmPicks } from "@/data/curated";
+import type { FavoriteSuggestion } from "@/lib/content-schema";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500";
 
-export type FilmPoster = {
-  title: string;
-  director: string;
-  year: string;
-  image: string;
-};
+type TmdbSearchResult = { id: number; title: string; poster_path: string | null; release_date?: string };
+type TmdbCredits = { crew: { job: string; name: string }[] };
 
-type TmdbSearchResult = {
-  id: number;
-  poster_path: string | null;
-  release_date?: string;
-};
-
-type TmdbCredits = {
-  crew: { job: string; name: string }[];
-};
-
-async function searchMovie(title: string, year: number): Promise<TmdbSearchResult | null> {
-  const apiKey = process.env.TMDB_API_KEY;
-  if (!apiKey) return null;
-
-  const params = new URLSearchParams({ api_key: apiKey, query: title, year: String(year) });
-  const res = await fetch(`${TMDB_BASE}/search/movie?${params}`, {
-    next: { revalidate: 86400 },
-  });
-  if (!res.ok) return null;
-
-  const json = await res.json();
-  return json.results?.[0] ?? null;
-}
-
-async function getDirector(movieId: number): Promise<string> {
-  const apiKey = process.env.TMDB_API_KEY;
-  if (!apiKey) return "";
-
-  const res = await fetch(`${TMDB_BASE}/movie/${movieId}/credits?api_key=${apiKey}`, {
-    next: { revalidate: 86400 },
-  });
-  if (!res.ok) return "";
-
-  const json: TmdbCredits = await res.json();
-  return json.crew?.find((c) => c.job === "Director")?.name ?? "";
-}
-
-export async function fetchFilmPosters(): Promise<FilmPoster[]> {
-  if (!process.env.TMDB_API_KEY) {
-    return filmPicks.map((f) => ({ title: f.title, director: "", year: String(f.year), image: "" }));
+async function getDirector(movieId: number, apiKey: string): Promise<string> {
+  try {
+    const res = await fetch(`${TMDB_BASE}/movie/${movieId}/credits?api_key=${apiKey}`, { cache: "no-store" });
+    if (!res.ok) return "";
+    const credits: TmdbCredits = await res.json();
+    return credits.crew.find((c) => c.job === "Director")?.name ?? "";
+  } catch {
+    return "";
   }
+}
 
-  const results = await Promise.all(
-    filmPicks.map(async (pick) => {
-      try {
-        const match = await searchMovie(pick.title, pick.year);
-        if (!match) return { title: pick.title, director: "", year: String(pick.year), image: "" };
+export async function searchFilms(query: string, limit: number): Promise<FavoriteSuggestion[]> {
+  const apiKey = process.env.TMDB_API_KEY;
+  if (!apiKey) throw new Error("TMDB_API_KEY is not set");
 
-        const director = await getDirector(match.id);
-        return {
-          title: pick.title,
-          director,
-          year: match.release_date?.slice(0, 4) ?? String(pick.year),
-          image: match.poster_path ? `${TMDB_IMAGE_BASE}${match.poster_path}` : "",
-        };
-      } catch {
-        return { title: pick.title, director: "", year: String(pick.year), image: "" };
-      }
-    }),
+  const params = new URLSearchParams({ api_key: apiKey, query });
+  const res = await fetch(`${TMDB_BASE}/search/movie?${params}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`TMDB responded ${res.status}`);
+
+  const { results = [] }: { results?: TmdbSearchResult[] } = await res.json();
+  return Promise.all(
+    results
+      .filter((movie) => movie.poster_path)
+      .slice(0, limit)
+      .map(async (movie) => ({
+        title: movie.title,
+        caption: [await getDirector(movie.id, apiKey), movie.release_date?.slice(0, 4)].filter(Boolean).join(" • "),
+        image: `${TMDB_IMAGE_BASE}${movie.poster_path}`,
+      })),
   );
-
-  return results;
 }

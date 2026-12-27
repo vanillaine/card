@@ -1,29 +1,30 @@
-export type NavItem = {
+import { BookOpen, Gamepad2, House, Star, Tv, type LucideIcon } from "lucide-react";
+import type { BrandName } from "@/components/BrandIcon";
+
+export type PageItem = { href: string; label: string; icon: LucideIcon };
+
+export type SocialItem = {
   href: string;
   label: string;
-  icon?: string;
+  brand?: BrandName;
   image?: string;
   grayscale?: boolean;
 };
 
-export const pages: NavItem[] = [
-  { href: "/", label: "Homepage", icon: "fa-solid fa-user" },
-  { href: "/anime", label: "Anime & Manga", icon: "fa-solid fa-window-restore" },
-  { href: "/films", label: "Films & Books", icon: "fa-solid fa-folder" },
-  { href: "/games", label: "Games", icon: "fa-solid fa-gamepad" },
-  { href: "/idols", label: "Idols", icon: "fa-solid fa-star" },
+export const pages: PageItem[] = [
+  { href: "/", label: "Homepage", icon: House },
+  { href: "/anime", label: "Anime & Manga", icon: Tv },
+  { href: "/films", label: "Films & Books", icon: BookOpen },
+  { href: "/games", label: "Games", icon: Gamepad2 },
+  { href: "/idols", label: "Idols", icon: Star },
 ];
 
-export const socials: NavItem[] = [
-  { href: "https://twitter.com/vanillaine", label: "Twitter", icon: "fa-brands fa-twitter" },
-  { href: "https://www.instagram.com/vanillaine_/", label: "Instagram", icon: "fa-brands fa-instagram" },
-  { href: "https://www.last.fm/user/vanillaine", label: "Last.fm", icon: "fa-brands fa-lastfm" },
-  { href: "https://letterboxd.com/Vanillaine/", label: "Letterboxd", icon: "fa-brands fa-letterboxd" },
-  {
-    href: "https://myanimelist.net/profile/vanillaine",
-    label: "MyAnimeList",
-    image: "https://cdn.simpleicons.org/myanimelist/ffffff",
-  },
+export const socials: SocialItem[] = [
+  { href: "https://twitter.com/vanillaine", label: "Twitter", brand: "twitter" },
+  { href: "https://www.instagram.com/vanillaine_/", label: "Instagram", brand: "instagram" },
+  { href: "https://www.last.fm/user/vanillaine", label: "Last.fm", brand: "lastfm" },
+  { href: "https://letterboxd.com/Vanillaine/", label: "Letterboxd", brand: "letterboxd" },
+  { href: "https://myanimelist.net/profile/vanillaine", label: "MyAnimeList", brand: "myanimelist" },
   {
     href: "https://mydramalist.com/profile/Jutrzenkaaa",
     label: "MyDramaList",
@@ -36,8 +37,8 @@ export const socials: NavItem[] = [
     image: "/assets/backloggd bg removed.png",
     grayscale: true,
   },
-  { href: "https://steamcommunity.com/id/vanillaine/", label: "Steam", icon: "fa-brands fa-steam-symbol" },
-  { href: "https://psnprofiles.com/Vanillaine", label: "Playstation", icon: "fa-brands fa-playstation" },
+  { href: "https://steamcommunity.com/id/vanillaine/", label: "Steam", brand: "steam" },
+  { href: "https://psnprofiles.com/Vanillaine", label: "Playstation", brand: "playstation" },
   {
     href: "https://overwatch.blizzard.com/en-us/career/d04ca38cbf7e8dbee2e972bdd509a30e%7C19aadd5741b768317af03812fe8c8511/",
     label: "Overwatch",

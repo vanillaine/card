@@ -8,11 +8,11 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   const lodestoneId = process.env.FFXIV_LODESTONE_ID;
 
   return (
-    <div className="flex h-screen overflow-hidden scrollbar-hide">
+    <div className="flex h-dvh overflow-hidden">
       <MobileMenuProvider>
         <NavShell lodestoneUrl={lodestoneId ? lodestoneProfileUrl(lodestoneId) : undefined} />
 
-        <main className="flex-1 p-10 overflow-y-auto leading-[1.6] font-jakarta scrollbar-hide max-mobile:pt-20 max-mobile:px-5 max-mobile:pb-[90px] max-mobile:w-full max-mobile:overflow-x-hidden">
+        <main className="@container min-w-0 [scrollbar-gutter:stable] flex-1 overflow-x-hidden overflow-y-auto p-8 max-mobile:px-5 max-mobile:pt-[84px] max-mobile:pb-[90px]">
           {children}
         </main>
 

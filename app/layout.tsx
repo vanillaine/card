@@ -1,14 +1,32 @@
-import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
-import Script from "next/script";
+import type { Metadata, Viewport } from "next";
+import { Faculty_Glyphic, Geom, Plus_Jakarta_Sans } from "next/font/google";
+import { CursorPreload } from "@/components/CursorPreload";
 import MediaGuard from "@/components/MediaGuard";
+import { cn } from "@/lib/utils";
 import "./globals.css";
+
+const geom = Geom({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-geom",
+  display: "swap",
+  adjustFontFallback: false,
+});
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
-  variable: "--font-plus-jakarta",
+  variable: "--font-jakarta",
+  display: "swap",
+  preload: false,
+});
+
+const glyphic = Faculty_Glyphic({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-glyphic",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -16,15 +34,15 @@ export const metadata: Metadata = {
   icons: { icon: "/assets/loonaColors.svg" },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#11111f",
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`scrollbar-hide ${jakarta.variable}`}>
+    <html lang="en" className={cn("dark", geom.variable, jakarta.variable, glyphic.variable)}>
       <body>
-        <Script
-          src="https://kit.fontawesome.com/def28874ea.js"
-          crossOrigin="anonymous"
-          strategy="beforeInteractive"
-        />
+        <CursorPreload />
         <MediaGuard />
         {children}
       </body>

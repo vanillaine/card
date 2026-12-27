@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 import { useMobileMenu } from "./MobileMenuProvider";
 
 const SWIPE_UP_THRESHOLD = 40;
@@ -49,28 +50,45 @@ export default function StatusSidebar({ children }: { children: React.ReactNode 
 
   return (
     <>
-      {open && !menuOpen && <div className="mobile:hidden fixed inset-0 z-[999]" onClick={closeSheet} aria-hidden />}
+      <div
+        aria-hidden
+        onClick={closeSheet}
+        className={cn(
+          "fixed inset-0 z-[999] bg-overlay transition-opacity duration-250 ease-baton mobile:hidden",
+          (!open || menuOpen) && "pointer-events-none opacity-0",
+        )}
+      />
 
       <aside
         ref={sheetRef}
         onTouchStart={onSheetTouchStart}
         onTouchEnd={onSheetTouchEnd}
-        className={`w-80 bg-[rgba(15,13,30,0.45)] backdrop-blur-md border-l border-white/[0.06] px-5 py-[30px] overflow-y-auto flex flex-col gap-5 scrollbar-hide max-mobile:fixed max-mobile:bottom-0 max-mobile:left-0 max-mobile:w-full max-mobile:h-[60dvh] max-mobile:bg-[rgba(15,13,30,0.75)] max-mobile:backdrop-blur-[20px] max-mobile:border-l-0 max-mobile:border-t max-mobile:border-line max-mobile:rounded-t-[20px] max-mobile:[transition:translate_0.4s_cubic-bezier(0.175,0.885,0.32,1)] max-mobile:z-[1000] max-mobile:pt-0 max-mobile:shadow-[0_-5px_20px_rgba(0,0,0,0.5)] ${
+        className={cn(
+          "scrollbar-hide flex w-80 shrink-0 flex-col gap-3.5 overflow-y-auto border-l border-border px-4 py-5",
+          "max-mobile:fixed max-mobile:inset-x-0 max-mobile:bottom-0 max-mobile:z-[1000] max-mobile:h-[60dvh] max-mobile:w-full max-mobile:rounded-t-xl max-mobile:border-t max-mobile:border-l-0 max-mobile:bg-background max-mobile:pt-0 max-mobile:shadow-popover max-mobile:transition-[translate] max-mobile:duration-400 max-mobile:ease-baton",
           menuOpen
             ? "max-mobile:translate-y-[calc(100%+30px)]"
             : open
               ? "max-mobile:translate-y-0"
-              : "max-mobile:translate-y-[calc(100%-45px)]"
-        }`}
+              : "max-mobile:translate-y-[calc(100%-45px)]",
+        )}
       >
-        <div
-          className="bottom-sheet-handle hidden max-mobile:flex max-mobile:justify-center max-mobile:items-center max-mobile:sticky max-mobile:top-0 max-mobile:-mx-5 max-mobile:h-[45px] max-mobile:bg-[linear-gradient(to_bottom,var(--color-bg-sidebar)_0%,var(--color-bg-sidebar)_78%,transparent_100%)] max-mobile:z-10 max-mobile:cursor-pointer max-mobile:shrink-0 max-mobile:[touch-action:none]"
+        <button
+          type="button"
+          aria-label={open ? "Collapse status" : "Expand status"}
+          aria-expanded={open}
+          className="bottom-sheet-handle sticky top-0 z-10 -mx-4 flex h-[45px] shrink-0 touch-none items-center justify-center bg-[linear-gradient(to_bottom,var(--background)_78%,transparent)] mobile:hidden"
           onClick={() => (open ? closeSheet() : setOpen(true))}
           onTouchStart={onHandleTouchStart}
           onTouchEnd={onHandleTouchEnd}
         >
-          <div className="w-[50px] h-[5px] bg-text-muted rounded-[10px]" />
-        </div>
+          <span
+            className={cn(
+              "h-[5px] rounded-full bg-border-strong transition-[width,background-color] duration-250 ease-baton",
+              open ? "w-9 bg-muted-foreground" : "w-[50px]",
+            )}
+          />
+        </button>
         {children}
       </aside>
     </>

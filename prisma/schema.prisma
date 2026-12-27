@@ -127,3 +127,60 @@ model PageDescription {
 
   @@map("page_descriptions")
 }
+
+model Media {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  data        Bytes
+  contentType String   @map("content_type")
+  size        Int
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("media")
+}
+
+model Profile {
+  id               Int     @id @default(1)
+  useDiscordAvatar Boolean @default(true) @map("use_discord_avatar")
+
+  avatarLink      String  @default("") @map("avatar_link")
+  avatarUpload    String? @map("avatar_upload")
+  useAvatarUpload Boolean @default(false) @map("use_avatar_upload")
+
+  headerLink      String  @default("") @map("header_link")
+  headerUpload    String? @map("header_upload")
+  useHeaderUpload Boolean @default(false) @map("use_header_upload")
+
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("profile")
+}
+
+enum FavoriteSection {
+  films
+  books
+  games
+  jpop
+  kpop
+}
+
+model Favorite {
+  id      String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  section FavoriteSection
+  title   String
+  caption String          @default("")
+  order   Int
+
+  imageLink      String  @default("") @map("image_link")
+  imageUpload    String? @map("image_upload")
+  useImageUpload Boolean @default(false) @map("use_image_upload")
+
+  logoLink      String  @default("") @map("logo_link")
+  logoUpload    String? @map("logo_upload")
+  useLogoUpload Boolean @default(false) @map("use_logo_upload")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([section, order])
+  @@map("favorites")
+}

@@ -1,28 +1,23 @@
 import IdolGrid from "@/components/IdolGrid";
-import { RichText } from "@/components/RichText";
-import { jpopIdols, kpopIdols } from "@/data/curated";
-import { getPageDescriptions } from "@/lib/content";
+import { PageSection, PageTitle } from "@/components/PageParts";
+import { getFavorites, getPageDescriptions } from "@/lib/content";
 
 export default async function IdolsPage() {
-  const descriptions = await getPageDescriptions("idols");
+  const [jpop, kpop, descriptions] = await Promise.all([
+    getFavorites("jpop"),
+    getFavorites("kpop"),
+    getPageDescriptions("idols"),
+  ]);
 
   return (
-    <section>
-      <h1 className="section-name">Idols</h1>
-      <div className="media-category">
-        <p>
-          <span className="badge">j-pop</span>
-          <RichText text={descriptions["j-pop"]} />
-        </p>
-        <IdolGrid items={jpopIdols} />
-      </div>
-      <div className="media-category">
-        <p>
-          <span className="badge">k-pop</span>
-          <RichText text={descriptions["k-pop"]} />
-        </p>
-        <IdolGrid items={kpopIdols} />
-      </div>
-    </section>
+    <>
+      <PageTitle>Idols</PageTitle>
+      <PageSection title="J-pop" description={descriptions["j-pop"]}>
+        <IdolGrid items={jpop} />
+      </PageSection>
+      <PageSection title="K-pop" description={descriptions["k-pop"]} index={2}>
+        <IdolGrid items={kpop} />
+      </PageSection>
+    </>
   );
 }

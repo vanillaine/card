@@ -1,50 +1,50 @@
+import { Textarea } from "@/components/ui/textarea";
+import type { PointerType } from "@/generated/prisma/client";
+import type { PointerItem } from "@/lib/content";
+import { CreateForm, EditForm } from "../EditForm";
+import { EditorCard } from "../EditorCard";
 import { createPointer, updatePointer, deletePointer, movePointer } from "./actions";
 import { RowActions } from "./RowActions";
-import { SubmitButton } from "../SubmitButton";
-import type { PointerItem } from "@/lib/content";
-import type { PointerType } from "@/generated/prisma/client";
 
 export function PointersEditor({
   type,
-  heading,
+  title,
   items,
+  index,
 }: {
   type: PointerType;
-  heading: string;
+  title: string;
   items: PointerItem[];
+  index: number;
 }) {
   return (
-    <section className="admin-card">
-      <h2>{heading}</h2>
-      <p className="admin-hint">Minimal harus ada satu poin.</p>
+    <EditorCard title={title} index={index} description="At least one point always has to stay.">
+      {items.map((item, i) => {
+        const name = `${type} point ${i + 1}`;
+        return (
+          <div key={item.id} className="flex items-start gap-2 max-md:flex-col">
+            <EditForm action={updatePointer} name={name}>
+              <input type="hidden" name="id" value={item.id} />
+              <Textarea name="body" defaultValue={item.body} aria-label={name} className="min-h-10" required />
+            </EditForm>
+            <RowActions
+              id={item.id}
+              name={name}
+              hidden={{ type }}
+              moveAction={movePointer}
+              deleteAction={deletePointer}
+              canMoveUp={i > 0}
+              canMoveDown={i < items.length - 1}
+              canDelete={items.length > 1}
+            />
+          </div>
+        );
+      })}
 
-      {items.map((item, i) => (
-        <div key={item.id} className="admin-row items-start">
-          <form action={updatePointer} className="admin-row flex-1 items-start">
-            <input type="hidden" name="id" value={item.id} />
-            <textarea name="body" defaultValue={item.body} rows={2} className="admin-textarea flex-1" />
-            <SubmitButton className="admin-btn-primary self-start">Save</SubmitButton>
-          </form>
-          <RowActions
-            id={item.id}
-            hidden={{ type }}
-            moveAction={movePointer}
-            deleteAction={deletePointer}
-            deleteConfirmMessage={`Hapus poin ${type} ini?`}
-            canMoveUp={i > 0}
-            canMoveDown={i < items.length - 1}
-            canDelete={items.length > 1}
-          />
-        </div>
-      ))}
-
-      <form action={createPointer} className="admin-row border-t border-line pt-3">
+      <CreateForm action={createPointer} label="Add point" success="Added the point">
         <input type="hidden" name="type" value={type} />
-        <textarea name="body" placeholder={`poin ${type} baru`} rows={2} className="admin-textarea flex-1" />
-        <SubmitButton className="admin-btn self-start" pendingLabel="Adding…">
-          + Add
-        </SubmitButton>
-      </form>
-    </section>
+        <Textarea name="body" placeholder="New point" aria-label={`New ${type} point`} className="min-h-10" required />
+      </CreateForm>
+    </EditorCard>
   );
 }

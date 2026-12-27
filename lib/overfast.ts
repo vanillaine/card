@@ -1,3 +1,4 @@
+import { fetchWithRetry } from "./fetchWithRetry";
 import { overwatch } from "@/data/curated";
 
 export type OverwatchSummary = {
@@ -9,7 +10,8 @@ const QUEUE_LABEL = "Open Queue";
 
 export async function fetchOverwatchSummary(): Promise<OverwatchSummary> {
   try {
-    const res = await fetch(`https://overfast-api.tekrop.fr/players/${overwatch.playerId}`, {
+    const res = await fetchWithRetry(`https://overfast-api.tekrop.fr/players/${overwatch.playerId}`, {
+      retries: 1,
       next: { revalidate: 900 },
     });
     if (!res.ok) throw new Error("Failed fetching Overwatch data");

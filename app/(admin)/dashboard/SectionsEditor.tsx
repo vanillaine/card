@@ -1,36 +1,35 @@
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import type { SectionItem } from "@/lib/content";
+import { CreateForm, EditForm } from "../EditForm";
+import { EditorCard, MarkdownHint } from "../EditorCard";
 import { createSection, updateSection, deleteSection, moveSection } from "./actions";
 import { RowActions } from "./RowActions";
-import { SubmitButton } from "../SubmitButton";
-import type { SectionItem } from "@/lib/content";
 
-export function SectionsEditor({ sections }: { sections: SectionItem[] }) {
+export function SectionsEditor({ sections, index }: { sections: SectionItem[]; index: number }) {
   return (
-    <section className="admin-card">
-      <h2>Sections</h2>
-      <p className="admin-hint">
-        Muncul berurutan di bawah header homepage. &quot;introduction&quot; wajib ada, gak bisa dihapus, tapi isinya
-        tetap bisa diedit. Isian mendukung <code>**bold**</code>, <code>_italic_</code>, <code>***bold italic***</code>,{" "}
-        <code>[teks](url)</code>.
-      </p>
-
+    <EditorCard title="Sections" index={index} description={<MarkdownHint />}>
       {sections.map((section, i) => (
-        <div key={section.id} className="admin-row items-start">
-          <form action={updateSection} className="admin-row flex-1 items-start">
-            <div className="flex flex-col gap-2 flex-1">
-              <div className="admin-row">
-                <input name="label" defaultValue={section.label} placeholder="label" className="admin-input w-40" />
-                {section.required && <span className="admin-hint mt-0">wajib</span>}
-              </div>
-              <textarea name="body" defaultValue={section.body} rows={3} className="admin-textarea" />
-            </div>
+        <div key={section.id} className="flex items-start gap-2 max-md:flex-col">
+          <EditForm action={updateSection} name={section.label} className="flex flex-col gap-2">
             <input type="hidden" name="id" value={section.id} />
-            <SubmitButton className="admin-btn-primary self-start">Save</SubmitButton>
-          </form>
+            <Input
+              name="label"
+              defaultValue={section.label}
+              aria-label="Section title"
+              className="max-w-64 font-semibold"
+              required
+            />
+            <Textarea name="body" defaultValue={section.body} aria-label={`${section.label} content`} required />
+            {section.required && (
+              <p className="text-caption text-muted-foreground">This one always stays, so it can&apos;t be deleted.</p>
+            )}
+          </EditForm>
           <RowActions
             id={section.id}
+            name={section.label}
             moveAction={moveSection}
             deleteAction={deleteSection}
-            deleteConfirmMessage={`Hapus section "${section.label}"? Isinya ikut hilang.`}
             canMoveUp={i > 0}
             canMoveDown={i < sections.length - 1}
             canDelete={!section.required}
@@ -38,15 +37,10 @@ export function SectionsEditor({ sections }: { sections: SectionItem[] }) {
         </div>
       ))}
 
-      <form action={createSection} className="flex flex-col gap-2 border-t border-line pt-3">
-        <div className="admin-row">
-          <input name="label" placeholder="label baru" className="admin-input w-40" />
-        </div>
-        <textarea name="body" placeholder="isian section" rows={2} className="admin-textarea" />
-        <SubmitButton className="admin-btn self-start" pendingLabel="Adding…">
-          + Add section
-        </SubmitButton>
-      </form>
-    </section>
+      <CreateForm action={createSection} label="Add section" success="Added the section">
+        <Input name="label" placeholder="Title" aria-label="New section title" className="max-w-64" required />
+        <Textarea name="body" placeholder="Content" aria-label="New section content" required />
+      </CreateForm>
+    </EditorCard>
   );
 }

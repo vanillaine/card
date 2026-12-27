@@ -1,5 +1,5 @@
 import PosterGrid from "@/components/PosterGrid";
-import { RichText } from "@/components/RichText";
+import { PageSection, PageTitle } from "@/components/PageParts";
 import { fetchFavorites, type FavoritePoster } from "@/lib/favorites";
 import { animeFallback, mangaFallback } from "@/data/curated";
 import { getPageDescriptions } from "@/lib/content";
@@ -13,23 +13,14 @@ export default async function AnimePage() {
   const manga = (favorites && favorites.manga.length > 0 ? favorites.manga : mangaFallback).map(toItem);
 
   return (
-    <section>
-      <h1 className="section-name">Anime & Manga</h1>
-      <div className="media-category">
-        <p>
-          <span className="badge">ani-manga</span>
-          <RichText text={descriptions["ani-manga"]} />
-        </p>
-        <h2>Anime</h2>
+    <>
+      <PageTitle description={descriptions["ani-manga"]}>Anime & Manga</PageTitle>
+      <PageSection title="Anime">
         <PosterGrid items={anime} />
-      </div>
-
-      <hr />
-
-      <div className="media-category">
-        <h2>Manga</h2>
+      </PageSection>
+      <PageSection title="Manga" index={2}>
         <PosterGrid items={manga} />
-      </div>
-    </section>
+      </PageSection>
+    </>
   );
 }

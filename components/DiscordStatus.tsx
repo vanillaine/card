@@ -1,87 +1,154 @@
-import { resolveActivity, statusDotColor, statusLabel, type LanyardData } from "@/lib/lanyard";
+"use client";
 
-const BARS = [
-  { delay: "0s", height: "55%" },
-  { delay: "0.15s", height: "100%" },
-  { delay: "0.3s", height: "70%" },
-  { delay: "0.45s", height: "85%" },
-  { delay: "0.6s", height: "45%" },
-];
+import { useEffect, useState } from "react";
+import type { ProfileImages } from "@/lib/content";
+import { statusLabel, type LanyardData, type ResolvedActivity } from "@/lib/lanyard";
+import { cn } from "@/lib/utils";
+import { Marquee } from "./Marquee";
+import { MediaView } from "./MediaView";
 
-export function ProfileHeader({ data }: { data: LanyardData | null }) {
+export function ProfileAvatar({
+  data,
+  settled,
+  profile,
+}: {
+  data: LanyardData | null;
+  settled: boolean;
+  profile: ProfileImages;
+}) {
+  const [avatarReady, setAvatarReady] = useState(false);
   const status = data?.discord_status ?? "offline";
-  const avatarUrl = data?.discord_user.avatar
-    ? `https://cdn.discordapp.com/avatars/${data.discord_user.id}/${data.discord_user.avatar}.png`
-    : "https://cdn.discordapp.com/embed/avatars/0.png";
-  const displayName = data?.discord_user.display_name || data?.discord_user.username || "Haseulbintaro";
+  const discordAvatar = data?.discord_user.avatar
+    ? `https://cdn.discordapp.com/avatars/${data.discord_user.id}/${data.discord_user.avatar}.png?size=256`
+    : null;
+  const preferred = profile.useDiscordAvatar ? (discordAvatar ?? profile.avatarImage) : profile.avatarImage;
+  const avatarUrl = preferred ?? discordAvatar ?? "https://cdn.discordapp.com/embed/avatars/0.png";
 
   return (
-    <div className="flex items-center gap-5 mb-[30px]">
-      <div className="relative inline-block shrink-0">
-        <img src={avatarUrl} alt="Profile" className="w-20 h-20 rounded-full object-cover" />
-        <div
-          className={`absolute bottom-0 right-0 w-[22px] h-[22px] rounded-full border-4 border-bg-main z-[2] ${statusDotColor[status]}`}
-        />
-      </div>
-
-      <div>
-        <div className="font-tingtong text-[55px] leading-[0.7] mb-[5px] max-md:text-[30px]">{displayName}</div>
-        <div className="mt-[-2px] cursor-default h-6 overflow-hidden relative">
-          <span
-            className={`block h-6 leading-6 whitespace-nowrap overflow-hidden text-ellipsis text-[15px] font-jakarta ${
-              status === "offline" ? "text-text-muted" : "font-semibold text-[#c4b8ff]"
-            }`}
+    <div className="relative z-10 -mt-16 size-32 shrink-0 rounded-full bg-background p-1 max-md:-mt-11 max-md:size-[88px]">
+      <div className="relative size-full">
+        {!avatarReady && <div className="absolute inset-0 animate-pulse rounded-full bg-muted" />}
+        {settled && (
+          <div
+            className={cn(
+              "relative size-full transition-[opacity,scale] duration-300 ease-baton",
+              !avatarReady && "scale-95 opacity-0",
+            )}
           >
-            {statusLabel[status]}
-          </span>
-        </div>
+            <MediaView
+              src={avatarUrl}
+              alt="Profile picture"
+              className="size-full rounded-full object-cover"
+              onReady={() => setAvatarReady(true)}
+            />
+            <span className="absolute right-0.5 bottom-0.5 flex size-8 items-center justify-center rounded-full bg-background max-md:-right-0.5 max-md:-bottom-0.5 max-md:size-[26px]">
+              <span
+                role="img"
+                aria-label={statusLabel[status]}
+                title={statusLabel[status]}
+                className="discord-dot size-[22px] max-md:size-[18px]"
+                data-status={status}
+              />
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-export function CurrentlyPlayingCard({ data }: { data: LanyardData | null }) {
-  const activity = resolveActivity(data);
+export function ProfileName({ data }: { data: LanyardData | null }) {
+  const displayName = data?.discord_user.display_name || data?.discord_user.username || "Haseulbintaro";
 
-  if (!activity) return null;
+  return (
+    <h1 className="flex min-h-16 min-w-0 items-center text-display font-extrabold tracking-[-0.03em] [overflow-wrap:anywhere] max-md:min-h-11 max-md:text-[1.75rem] max-md:leading-9">
+      {displayName}
+    </h1>
+  );
+}
+
+function formatTime(ms: number) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = String(total % 60).padStart(2, "0");
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
+}
+
+function ActivityProgress({ start, end }: { start: number; end?: number }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  if (!end || end <= start) {
+    return <div className="text-caption tabular-nums">{formatTime(now - start)} elapsed</div>;
+  }
+
+  const duration = end - start;
+  const elapsed = Math.min(Math.max(now - start, 0), duration);
 
   return (
     <div>
-      <p className="font-mono text-[0.72rem] tracking-[0.12em] text-text-muted mt-[18px] mb-2">
-        // CURRENTLY PLAYING
-      </p>
-      <div className="flex gap-3.5 items-center bg-white/[0.04] border border-white/[0.07] rounded-[10px] p-3.5 mb-5 font-jakarta">
-        {activity.art ? (
-          <img
-            src={activity.art}
-            alt="cover"
-            className="w-[76px] h-[76px] rounded-md object-cover shrink-0 bg-[#1a1630]"
-          />
-        ) : (
-          <div className="w-[76px] h-[76px] rounded-md shrink-0 bg-[#1a1630]" />
-        )}
-        <div className="flex flex-col gap-0.5 overflow-hidden min-w-0">
-          <span className="font-mono text-[0.62rem] tracking-[0.14em] text-[#9d84f5] mb-0.5">{activity.label}</span>
-          <p className="text-[0.92rem] font-semibold text-[#e4e4e7] m-0 whitespace-nowrap overflow-hidden text-ellipsis">
-            {activity.title}
-          </p>
-          <p className="text-[0.78rem] text-text-muted m-0 whitespace-nowrap overflow-hidden text-ellipsis">
-            {activity.subtitle}
-          </p>
-          <p className="text-[0.72rem] text-[#9d84f5] m-0 whitespace-nowrap overflow-hidden text-ellipsis">
-            {activity.detail}
-          </p>
-          <div className="flex items-end gap-0.5 h-[14px] mt-[5px]">
-            {BARS.map((bar) => (
-              <span
-                key={bar.delay}
-                className="block w-[3px] bg-[#9d84f5] rounded-[2px] animate-bar-bounce"
-                style={{ animationDelay: bar.delay, height: bar.height }}
-              />
-            ))}
-          </div>
-        </div>
+      <div aria-hidden className="mt-1 h-[5px] overflow-hidden max-md:h-[3px] rounded-full bg-foreground/25">
+        <div
+          className="h-full rounded-full bg-foreground transition-[width] duration-1000 ease-linear"
+          style={{ width: `${(elapsed / duration) * 100}%` }}
+        />
       </div>
+      <div className="mt-1 flex justify-between text-caption tabular-nums max-md:mt-0.5 max-md:text-[0.625rem] max-md:leading-3">
+        <span>{formatTime(elapsed)}</span>
+        <span>{formatTime(duration)}</span>
+      </div>
+    </div>
+  );
+}
+
+export function HeaderCover({ headerImage, active }: { headerImage: string | null; active: boolean }) {
+  return (
+    <div aria-hidden className="absolute inset-0 -z-10">
+      {headerImage && <MediaView src={headerImage} alt="" className="absolute inset-0 size-full object-cover" />}
+      <div className={cn("activity-glass", !active && "opacity-0")} />
+    </div>
+  );
+}
+
+export function ActivityInfo({ activity }: { activity: ResolvedActivity }) {
+  const byline = [activity.subtitle, activity.detail].filter(Boolean).join(" · ");
+
+  return (
+    <div
+      key={`${activity.title}-${activity.start}`}
+      className="activity-info fade-swap absolute right-8 bottom-5 w-80 max-w-[calc(100%-9rem)] text-right max-mobile:right-5 max-md:bottom-2.5 max-md:w-48"
+    >
+      <div className="flex items-center justify-end gap-3 max-md:gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="text-micro uppercase max-md:text-[0.5625rem] max-md:leading-3">Currently playing</div>
+          <Marquee
+            text={activity.title}
+            className="mt-1 text-title max-md:mt-0 max-md:text-caption max-md:font-semibold"
+          />
+          {byline && <Marquee text={byline} className="text-caption max-md:text-[0.6875rem] max-md:leading-4" />}
+        </div>
+        {activity.art && (
+          <img
+            key={activity.art}
+            src={activity.art}
+            alt=""
+            className="size-16 shrink-0 rounded object-cover shadow-md max-md:size-10"
+            onError={(event) => {
+              event.currentTarget.hidden = true;
+            }}
+          />
+        )}
+      </div>
+      {activity.start && (
+        <div className="mt-3 max-md:mt-1.5">
+          <ActivityProgress start={activity.start} end={activity.end} />
+        </div>
+      )}
     </div>
   );
 }

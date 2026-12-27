@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { getAdminSession } from "@/lib/admin/require-admin";
 import { fetchPageDescriptionRows } from "@/lib/content";
 import { PAGE_DESCRIPTION_SLOTS } from "@/lib/content-schema";
 import { updatePageDescription } from "./actions";
-import { SubmitButton } from "../SubmitButton";
+import { EditForm } from "../EditForm";
+import { AdminPage, EditorCard, MarkdownHint } from "../EditorCard";
 
 export const metadata: Metadata = {
   title: "Page descriptions — admin",
-  robots: { index: false, follow: false },
 };
 
 const PAGE_LABELS: Record<string, string> = {
@@ -27,26 +29,18 @@ export default async function PagesAdminPage() {
   const pages = [...new Set(PAGE_DESCRIPTION_SLOTS.map((s) => s.page))];
 
   return (
-    <div className="admin-shell">
-      <h1 className="section-name">Page descriptions</h1>
-      <p className="admin-hint">
-        Slot-slot ini wajib ada di halaman masing-masing, jadi cuma bisa diedit, gak bisa dihapus/ditambah. Mendukung{" "}
-        <code>**bold**</code>, <code>_italic_</code>, <code>***bold italic***</code>, <code>[teks](url)</code>.
-      </p>
-
-      {pages.map((page) => (
-        <section key={page} className="admin-card">
-          <h2>{PAGE_LABELS[page] ?? page}</h2>
+    <AdminPage title="Page descriptions" description={<MarkdownHint />}>
+      {pages.map((page, i) => (
+        <EditorCard key={page} title={PAGE_LABELS[page] ?? page} index={i + 1}>
           {PAGE_DESCRIPTION_SLOTS.filter((s) => s.page === page).map((slot) => (
-            <form key={slot.slug} action={updatePageDescription} className="flex flex-col gap-2">
+            <EditForm key={slot.slug} action={updatePageDescription} name={slot.slug} className="flex flex-col gap-1.5">
               <input type="hidden" name="slug" value={slot.slug} />
-              <label className="admin-hint mt-0">{slot.slug}</label>
-              <textarea name="body" defaultValue={bodyOf(slot.slug)} rows={3} className="admin-textarea" />
-              <SubmitButton className="admin-btn-primary self-start">Save</SubmitButton>
-            </form>
+              <Label htmlFor={slot.slug}>{slot.slug}</Label>
+              <Textarea id={slot.slug} name="body" defaultValue={bodyOf(slot.slug)} required />
+            </EditForm>
           ))}
-        </section>
+        </EditorCard>
       ))}
-    </div>
+    </AdminPage>
   );
 }

@@ -1,47 +1,62 @@
+import { BookOpen, Gamepad2, Tv, type LucideIcon } from "lucide-react";
 import { fetchOverwatchSummary } from "@/lib/overfast";
 import { fetchMalActivity } from "@/lib/mal";
 import { fetchFfxivProfile } from "@/lib/lodestone";
 import { fetchUmaProfile, formatParent } from "@/lib/umamoe";
 import { monsterHunterWilds, staticAnimeStatus, staticMangaStatus, umamusume } from "@/data/curated";
+import { cn, staggerStyle } from "@/lib/utils";
 
 type StatusItem = { title: string; image: string; lines: string[] };
 
 function StatusRow({ variant, title, image, lines }: StatusItem & { variant: "game" | "poster" }) {
   return (
-    <div className={`status-${variant}`}>
-      <img src={image} alt={title} />
-      <div className="status-info">
-        <span className="status-title">{title}</span>
+    <li className="flex items-center gap-3 border-t border-dashed border-border py-2.5 first:border-t-0 first:pt-0 last:pb-0">
+      <img
+        src={image}
+        alt=""
+        className={cn("w-12 shrink-0 rounded object-cover", variant === "game" ? "h-12" : "h-16")}
+      />
+      <div className="min-w-0">
+        <div className="text-label font-semibold">{title}</div>
         {lines.map((line) => (
-          <span key={line} className="status-desc">
+          <div key={line} className="text-caption text-muted-foreground">
             {line}
-          </span>
+          </div>
         ))}
       </div>
-    </div>
+    </li>
   );
 }
 
 function StatusCard({
-  icon,
+  icon: Icon,
   heading,
   variant,
   items,
+  index,
 }: {
-  icon: string;
+  icon: LucideIcon;
   heading: string;
   variant: "game" | "poster";
   items: StatusItem[];
+  index: number;
 }) {
   return (
-    <div className="status-card">
-      <h3>
-        <i className={icon}></i> {heading}
-      </h3>
-      {items.map((item) => (
-        <StatusRow key={item.title} variant={variant} {...item} />
-      ))}
-    </div>
+    <section
+      data-stagger
+      style={staggerStyle(index)}
+      className="rounded-md border border-border bg-surface p-3.5 transition-[border-color,box-shadow] duration-250 hover:border-border-strong hover:shadow-sm"
+    >
+      <h2 className="mb-3 flex items-center gap-2 text-micro text-muted-foreground uppercase">
+        <Icon className="size-3.5" strokeWidth={1.75} />
+        {heading}
+      </h2>
+      <ul>
+        {items.map((item) => (
+          <StatusRow key={item.title} variant={variant} {...item} />
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -88,9 +103,9 @@ export default async function StatusCards() {
 
   return (
     <>
-      <StatusCard icon="fa-solid fa-gamepad" heading="Currently Playing" variant="game" items={games} />
-      <StatusCard icon="fa-solid fa-tv" heading="Currently Watching" variant="poster" items={watching} />
-      <StatusCard icon="fa-solid fa-book-open" heading="Currently Reading" variant="poster" items={reading} />
+      <StatusCard index={0} icon={Gamepad2} heading="Currently playing" variant="game" items={games} />
+      <StatusCard index={2} icon={Tv} heading="Currently watching" variant="poster" items={watching} />
+      <StatusCard index={4} icon={BookOpen} heading="Currently reading" variant="poster" items={reading} />
     </>
   );
 }

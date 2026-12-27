@@ -5,9 +5,11 @@ import { lanyardUrl, type LanyardData } from "@/lib/lanyard";
 
 const discordId = process.env.NEXT_PUBLIC_DISCORD_ID ?? "";
 const POLL_MS = 15_000;
+const TIMEOUT_MS = 8_000;
 
 export function useDiscordStatus() {
   const [data, setData] = useState<LanyardData | null>(null);
+  const [settled, setSettled] = useState(!discordId);
 
   useEffect(() => {
     if (!discordId) return;
@@ -15,11 +17,13 @@ export function useDiscordStatus() {
 
     async function fetchStatus() {
       try {
-        const res = await fetch(lanyardUrl(discordId));
+        const res = await fetch(lanyardUrl(discordId), { signal: AbortSignal.timeout(TIMEOUT_MS) });
         const json = await res.json();
         if (!cancelled && json.success) setData(json.data);
       } catch (error) {
         console.error("Fetch Lanyard failed:", error);
+      } finally {
+        if (!cancelled) setSettled(true);
       }
     }
 
@@ -44,5 +48,5 @@ export function useDiscordStatus() {
     };
   }, []);
 
-  return data;
+  return { data, settled };
 }
